@@ -44,7 +44,7 @@ export function AuthShell({
   className,
 }: AuthShellProps) {
   return (
-    <div
+    <main
       className={cn(
         'stage grid min-h-screen place-items-center px-4 py-10 sm:px-6 lg:px-10 xl:px-16',
         className,
@@ -146,7 +146,7 @@ export function AuthShell({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

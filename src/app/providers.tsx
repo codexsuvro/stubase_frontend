@@ -1,5 +1,13 @@
-import { Toaster } from '@/components/ui/toaster'
+import { Suspense, lazy } from 'react'
 import { useUIStore } from '@/stores/ui-store'
+
+// Lazy-load Toaster to avoid pulling framer-motion into auth pages
+// framer-motion only loads when a toast actually needs to display
+const Toaster = lazy(() => import('@/components/ui/toaster').then(m => ({ default: m.Toaster })))
+
+function ToasterFallback() {
+  return null // Toaster has no visual presence until a toast appears
+}
 
 /**
  * Global provider layer:
@@ -12,7 +20,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <Toaster />
+      <Suspense fallback={<ToasterFallback />}>
+        <Toaster />
+      </Suspense>
     </>
   )
 }

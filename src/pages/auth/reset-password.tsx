@@ -1,11 +1,6 @@
 import * as React from 'react'
-import { useForm } from 'react-hook-form'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { Suspense, lazy } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
-
-// Lazy-load individual icons from lucide-react (named exports for tree-shaking)
-const LoaderCircleIcon = lazy(() => import('lucide-react').then(m => ({ default: m.LoaderCircle })))
+import { Suspense, lazy, useEffect, useState } from 'react'
 
 import { AuthShell, BackToLogin } from '@/components/auth/auth-shell'
 import { Field } from '@/components/auth/field'
@@ -17,126 +12,47 @@ import { resetPassword } from '@/features/auth/api'
 import { toApiError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth-store'
 import { useUIStore } from '@/stores/ui-store'
-import { resetSchema, type ResetValues } from '@/features/auth/schemas'
+import type { ResetValues } from '@/features/auth/schemas'
 
-/**
- * Final step of the reset flow. `token` and `email` arrive via the emailed
- * link's query string; they are read ONCE at mount, kept only in local
- * state for the single submit call, and never written to any storage.
- * The token is single-use on the server (consumed on success / 400 on
- * expiry), so re-submitting an already-used link is impossible.
- */
+// Lazy-load the form component (which pulls in zod, react-hook-form, schemas)
+const ResetPasswordFormInner = lazy(() =>
+  import('./reset-password-form').then(m => ({ default: m.ResetPasswordFormInner }))
+)
+
 function ResetPasswordForm({ token, email }: { token: string; email: string }) {
-  const pushToast = useUIStore((s) => s.pushToast)
+  const [formReady, setFormReady] = useState(false)
 
-  const [done, setDone] = React.useState(false)
-  const [submitError, setSubmitError] = React.useState<string | null>(null)
+  // Defer loading the form until after initial paint
+  useEffect(() => {
+    const timer = setTimeout(() => setFormReady(true), 50)
+    return () => clearTimeout(timer)
+  }, [])
 
-  const form = useForm<ResetValues>({
-    resolver: zodResolver(resetSchema),
-    defaultValues: { new_password: '', confirm_password: '' },
-    mode: 'onChange', // live checklist + live validation
-  })
-  const {
-    handleSubmit,
-    watch,
-    formState: { errors, isSubmitting },
-  } = form
-  const newPassword = watch('new_password')
-
-  const onSubmit = handleSubmit(async (values) => {
-    setSubmitError(null)
-    try {
-      await resetPassword(token, email, values.new_password)
-      setDone(true)
-      pushToast({ title: 'Password updated', description: 'Sign in with your new password.', variant: 'success' })
-    } catch (err) {
-      const apiErr = toApiError(err)
-      if (apiErr.isNetwork) {
-        setSubmitError('Could not reach the server. Check your connection and try again.')
-      } else {
-        setSubmitError(apiErr.message || 'This link can no longer be used. Request a new one.')
-      }
-    }
-  })
-
-  // Success state — hand the user straight to sign-in.
-  if (done) {
+  if (!formReady) {
     return (
       <AuthShell
-        eyebrow="All set"
-        title="Password reset"
-        description="Your new password is active. Sign in to continue."
+        eyebrow="Account recovery"
+        title="Choose a new password"
+        description={
+          email ? (
+            <>
+              Resetting the password for <b className="text-text-2">{email}</b>.
+            </>
+          ) : (
+            'Pick a strong password to secure your account.'
+          )
+        }
         footer={<BackToLogin />}
       >
-        <Alert variant="success">
-          <p>Your password has been changed.</p>
-          <Button asChild className="mt-2 w-full">
-            <Link to="/login">Go to sign in</Link>
-          </Button>
-        </Alert>
+        <div className="flex flex-col items-center gap-3 text-text-3" role="status" aria-label="Loading form">
+          <div className="size-8 border-2 border-brand-500/40 border-t-brand-500 rounded-full animate-spin" />
+          <span className="text-[13px]">Preparing secure form…</span>
+        </div>
       </AuthShell>
     )
   }
 
-  return (
-    <AuthShell
-      eyebrow="Account recovery"
-      title="Choose a new password"
-      description={
-        email ? (
-          <>
-            Resetting the password for <b className="text-text-2">{email}</b>.
-          </>
-        ) : (
-          'Pick a strong password to secure your account.'
-        )
-      }
-      footer={<BackToLogin />}
-    >
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        {submitError && <Alert variant="error">{submitError}</Alert>}
-
-        <Field label="New password" htmlFor="reset-new" error={errors.new_password?.message}>
-          <PasswordInput
-            id="reset-new"
-            value={newPassword}
-            onChange={(v) => form.setValue('new_password', v, { shouldValidate: true })}
-            checklist={<PasswordChecklist value={newPassword} id="reset-new-checklist" />}
-            aria-invalid={!!errors.new_password}
-            aria-describedby={errors.new_password?.message ? 'reset-new-err' : undefined}
-          />
-        </Field>
-
-        <Field
-          label="Confirm new password"
-          htmlFor="reset-confirm"
-          error={errors.confirm_password?.message}
-        >
-          <PasswordInput
-            id="reset-confirm"
-            value={form.watch('confirm_password')}
-            onChange={(v) => form.setValue('confirm_password', v, { shouldValidate: true })}
-            aria-invalid={!!errors.confirm_password}
-            aria-describedby={errors.confirm_password?.message ? 'reset-confirm-err' : undefined}
-          />
-        </Field>
-
-        <Button type="submit" className="mt-1 w-full" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <Suspense fallback={<div className="size-4 animate-spin" aria-hidden />}>
-                <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
-              </Suspense>
-              Updating…
-            </>
-          ) : (
-            'Update password'
-          )}
-        </Button>
-      </form>
-    </AuthShell>
-  )
+  return <ResetPasswordFormInner token={token} email={email} />
 }
 
 export function ResetPasswordPage() {
