@@ -42,16 +42,39 @@ export default defineConfig({
     outDir: 'dist',
     target: 'es2022',
     sourcemap: false,
+    minify: 'esbuild',
+    cssCodeSplit: true,
+    modulePreload: { polyfill: false },
     // Enterprise: keep the bundle auditable — anything large gets its own chunk.
-    chunkSizeWarningLimit: 400,
+    chunkSizeWarningLimit: 300,
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          data: ['@tanstack/react-query', 'axios'],
-          motion: ['framer-motion'],
+        manualChunks: (id) => {
+          // Vendor chunks — stable names for long-term caching
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+              return 'vendor-react'
+            }
+            if (id.includes('lucide-react')) return 'vendor-lucide'
+            if (id.includes('framer-motion')) return 'vendor-motion'
+            if (id.includes('@tanstack/react-query') || id.includes('axios')) return 'vendor-data'
+            if (id.includes('zod')) return 'vendor-zod'
+            if (id.includes('react-hook-form') || id.includes('@hookform')) return 'vendor-form'
+            if (id.includes('zustand')) return 'vendor-zustand'
+            if (id.includes('tailwind-merge') || id.includes('clsx') || id.includes('class-variance-authority')) return 'vendor-utils'
+            return 'vendor-misc'
+          }
         },
+        // Stable chunk filenames for caching
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
       },
     },
+  },
+  // Optimize deps for faster dev startup
+  optimizeDeps: {
+    include: ['react', 'react-dom', 'react-router-dom'],
+    exclude: ['lucide-react', 'framer-motion'],
   },
 })

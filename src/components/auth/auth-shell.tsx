@@ -1,10 +1,14 @@
 import * as React from 'react'
+import { Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { ShieldCheck, BookOpen, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { Brand } from '@/components/brand'
+
+// Lazy-load individual icons from lucide-react (named exports for tree-shaking)
+const ShieldCheckIcon = lazy(() => import('lucide-react').then(m => ({ default: m.ShieldCheck })))
+const BookOpenIcon = lazy(() => import('lucide-react').then(m => ({ default: m.BookOpen })))
+const UsersIcon = lazy(() => import('lucide-react').then(m => ({ default: m.Users })))
 
 export interface AuthShellProps {
   /** Small eyebrow text above the title (e.g. "Welcome back"). */
@@ -27,16 +31,10 @@ export interface AuthShellProps {
  * - lg and up: split layout — a branded hero pane (gradient statement,
  *   audience chips, proof points) on the left, a glass form card on the
  *   right, over a refined aurora stage.
+ *
+ * Animations: pure CSS (no framer-motion dependency on auth pages).
+ * Uses --animate-delay custom property for stagger effect.
  */
-const rise = {
-  hidden: { opacity: 0, y: 18 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.08 * i, duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
-  }),
-}
-
 export function AuthShell({
   eyebrow,
   title,
@@ -61,82 +59,69 @@ export function AuthShell({
             padding adds a generous gutter between the content and the
             screen edge. */}
         <div className="hidden lg:flex lg:flex-col lg:items-start lg:justify-center lg:pl-16 xl:pl-24">
-          <motion.div variants={rise} initial="hidden" animate="show" custom={0}>
+          <div style={{ '--animate-delay': 0 } as React.CSSProperties} className="animate-rise-in">
             <Brand size="md" withTagline />
-          </motion.div>
+          </div>
 
-          <motion.h1
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={1}
-            className="mt-8 max-w-[30rem] text-[34px] font-bold leading-[1.12] tracking-tight text-text-1"
+          <h1
+            style={{ '--animate-delay': 1 } as React.CSSProperties}
+            className="mt-8 max-w-[30rem] text-[34px] font-bold leading-[1.12] tracking-tight text-text-1 animate-rise-in"
           >
             The academic OS for
             <span className="block bg-gradient-to-r from-brand-500 via-[#a794ff] to-accent-cyan bg-clip-text text-transparent">
               every role on campus.
             </span>
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={2}
-            className="mt-2 max-w-[24rem] text-[13.5px] leading-relaxed text-text-2"
+          <p
+            style={{ '--animate-delay': 2 } as React.CSSProperties}
+            className="mt-2 max-w-[24rem] text-[13.5px] leading-relaxed text-text-2 animate-rise-in"
           >
             Courses, people, finance and communication — one secure workspace.
             Sign in once and your role decides what you see.
-          </motion.p>
+          </p>
 
           {/* Audience chips — makes every persona feel this is their product */}
-          <motion.div
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={3}
-            className="mt-6 flex flex-wrap items-center gap-2"
+          <div
+            style={{ '--animate-delay': 3 } as React.CSSProperties}
+            className="mt-6 flex flex-wrap items-center gap-2 animate-rise-in"
           >
             {ROLE_CHIPS.map(([label, Icon]) => (
               <span
                 key={label}
                 className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-white/[0.03] px-3 py-1.5 text-[11.5px] font-medium text-text-2"
               >
-                <Icon className="size-3.5 text-accent-cyan" aria-hidden />
+                <Suspense fallback={<div className="size-3.5" aria-hidden />}>
+                  <Icon className="size-3.5 text-accent-cyan" aria-hidden />
+                </Suspense>
                 {label}
               </span>
             ))}
-          </motion.div>
+          </div>
 
           {/* Proof points */}
-          <motion.ul
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={4}
-            className="mt-8 max-w-[24rem] border-t border-border-soft pt-6"
+          <ul
+            style={{ '--animate-delay': 4 } as React.CSSProperties}
+            className="mt-8 max-w-[24rem] border-t border-border-soft pt-6 animate-rise-in"
           >
             <ProofPoint
-              icon={ShieldCheck}
+              icon={ShieldCheckIcon}
               title="Bank-grade session security"
               text="Access tokens live in memory only. Sessions end when you close the tab."
             />
             <ProofPoint
-              icon={BookOpen}
+              icon={BookOpenIcon}
               title="One workspace, three personas"
               text="Admins, faculty and students share a single secure system."
             />
-          </motion.ul>
+          </ul>
         </div>
 
         {/* Form pane */}
         <div className="flex flex-col items-center">
-          <motion.div
-            variants={rise}
-            initial="hidden"
-            animate="show"
-            custom={1}
-            className="relative w-full max-w-[432px]"
+          <div
+            style={{ '--animate-delay': 1 } as React.CSSProperties}
+            className="relative w-full max-w-[432px] animate-rise-in"
           >
             {/* Gradient border + glow, behind the card */}
             <div
@@ -158,7 +143,7 @@ export function AuthShell({
 
               {footer && <div className="mt-5 border-t border-border-soft pt-4">{footer}</div>}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
@@ -166,9 +151,9 @@ export function AuthShell({
 }
 
 const ROLE_CHIPS = [
-  ['Admins', Users],
-  ['Faculty', BookOpen],
-  ['Students', ShieldCheck],
+  ['Admins', UsersIcon],
+  ['Faculty', BookOpenIcon],
+  ['Students', ShieldCheckIcon],
 ] as const
 
 function ProofPoint({
@@ -176,14 +161,16 @@ function ProofPoint({
   title,
   text,
 }: {
-  icon: typeof ShieldCheck
+  icon: React.ComponentType<{ className?: string }>
   title: string
   text: string
 }) {
   return (
     <li className="flex gap-3 py-2.5">
       <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-border-soft bg-white/[0.04]">
-        <Icon className="size-3.5 text-brand-500" aria-hidden />
+        <Suspense fallback={<div className="size-3.5" aria-hidden />}>
+          <Icon className="size-3.5 text-brand-500" aria-hidden />
+        </Suspense>
       </span>
       <span>
         <span className="block text-[12.5px] font-semibold text-text-1">{title}</span>

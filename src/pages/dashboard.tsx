@@ -1,27 +1,105 @@
 import { Link } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  BookOpen,
-  Users,
-  Wallet,
-  Bell,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react'
+import { Suspense, lazy } from 'react'
 
 import { Card } from '@/components/ui/card'
 import { cn, initialsOf, formatDateTime } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
-import type { Role } from '@/types/api'
+import { DASHBOARD_TILES, ROLE_LINE } from '@/data/dashboard'
 
-/**
- * Role-aware copy so each persona feels this is *their* space, even though
- * they all land on the same shared dashboard.
- */
-const ROLE_LINE: Record<Role, string> = {
-  ADMIN: 'Provision people, manage access, and keep the whole institution running.',
-  FACULTY: 'Manage your courses, reach your students, and track what needs attention.',
-  STUDENT: 'See your courses, deadlines and activity in one calm place.',
+// Lazy-load individual icons from lucide-react (named exports for tree-shaking)
+const LayoutDashboardIcon = lazy(() => import('lucide-react').then(m => ({ default: m.LayoutDashboard })))
+const BookOpenIcon = lazy(() => import('lucide-react').then(m => ({ default: m.BookOpen })))
+const UsersIcon = lazy(() => import('lucide-react').then(m => ({ default: m.Users })))
+const WalletIcon = lazy(() => import('lucide-react').then(m => ({ default: m.Wallet })))
+const BellIcon = lazy(() => import('lucide-react').then(m => ({ default: m.Bell })))
+const ShieldCheckIcon = lazy(() => import('lucide-react').then(m => ({ default: m.ShieldCheck })))
+const SparklesIcon = lazy(() => import('lucide-react').then(m => ({ default: m.Sparkles })))
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  LayoutDashboard: LayoutDashboardIcon,
+  BookOpen: BookOpenIcon,
+  Users: UsersIcon,
+  Wallet: WalletIcon,
+  Bell: BellIcon,
+  ShieldCheck: ShieldCheckIcon,
+}
+
+function IconFallback() {
+  return <div className="size-5" aria-hidden="true" />
+}
+
+function IconWrapper({ name, className }: { name: string; className?: string }) {
+  const Icon = ICON_MAP[name]
+  if (!Icon) return <IconFallback />
+  return (
+    <Suspense fallback={<IconFallback />}>
+      <Icon className={className} />
+    </Suspense>
+  )
+}
+
+function Avatar({ name, email }: { name?: string; email?: string }) {
+  const seed = name ?? email?.split('@')[0] ?? 'u'
+  const initials = initialsOf(seed)
+  return (
+    <div
+      aria-hidden
+      className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-gradient-to-br from-[#161a38] to-[#0a0c18] text-[15px] font-bold ring-1 ring-inset ring-white/12"
+    >
+      <span className="pointer-events-none absolute -top-1/2 left-1/2 h-[200%] w-[150%] -translate-x-1/2 rotate-[16deg] bg-gradient-to-b from-white/[0.12] to-transparent blur-[2px]" />
+      <span className="relative bg-gradient-to-br from-[#c3baff] to-accent-cyan bg-clip-text text-transparent">
+        {initials}
+      </span>
+    </div>
+  )
+}
+
+function Tile({
+  icon: iconName,
+  title,
+  body,
+  to,
+}: {
+  icon: string
+  title: string
+  body: string
+  to?: string
+}) {
+  return (
+    <Card
+      className={cn(
+        'group relative overflow-hidden p-5 transition-[border-color,transform,background-color] duration-200',
+        'hover:-translate-y-0.5 hover:border-brand-500/40',
+      )}
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-8 -top-8 size-24 rounded-full bg-[radial-gradient(circle_at_center,rgba(124,108,255,.14),transparent_68%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
+      <div className="flex items-start gap-3.5">
+        <div
+          className={cn(
+            'grid size-10 shrink-0 place-items-center rounded-xl bg-[rgba(109,92,255,.14)] text-brand-500',
+            'ring-1 ring-inset ring-white/5 transition-colors duration-200 group-hover:bg-[rgba(124,108,255,.2)]',
+          )}
+        >
+          <IconWrapper name={iconName} className="size-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[14px] font-semibold text-text-1">{title}</h3>
+          <p className="mt-1 text-[12px] leading-relaxed text-text-3">{body}</p>
+          {to ? (
+            <Link
+              to={to}
+              className="mt-2.5 inline-block text-[11.5px] font-medium text-brand-500 transition-colors hover:text-accent-cyan"
+            >
+              Open →
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  )
 }
 
 /**
@@ -65,98 +143,21 @@ export function DashboardPage() {
       </Card>
 
       {/* Shared persona tiles */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Tile
-          icon={LayoutDashboard}
-          title="Overview"
-          body="At-a-glance metrics and recent activity across your workspace."
-        />
-        <Tile
-          icon={BookOpen}
-          title="Courses"
-          body="Browse, manage and publish academic courses and material."
-        />
-        <Tile icon={Users} title="People" body="Students, faculty and roles — provisioning and access." />
-        <Tile icon={Wallet} title="Finance" body="Invoices, fees and payment status at a glance." />
-        <Tile icon={Bell} title="Notifications" body="Announcements, reminders and system alerts." />
-        <Tile
-          icon={ShieldCheck}
-          title="Security"
-          body="Manage your password and review account activity."
-          to="/settings/security"
-        />
-      </div>
+      <section aria-labelledby="dashboard-tiles-heading" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <h2 id="dashboard-tiles-heading" className="sr-only">Quick actions</h2>
+        {DASHBOARD_TILES.map((tile) => (
+          <Tile key={tile.title} icon={tile.icon} title={tile.title} body={tile.body} to={tile.to} />
+        ))}
+      </section>
 
       {user ? (
-        <p className="flex items-center gap-1.5 text-[11px] text-text-3">
-          <Sparkles className="size-3.5 text-accent-cyan" aria-hidden />
+        <div className="flex items-center gap-1.5 text-[11px] text-text-3">
+          <Suspense fallback={<IconFallback />}>
+            <SparklesIcon className="size-3.5 text-accent-cyan" aria-hidden />
+          </Suspense>
           Last synced {formatDateTime(new Date().toISOString())}
-        </p>
+        </div>
       ) : null}
     </div>
-  )
-}
-
-function Avatar({ name, email }: { name?: string; email?: string }) {
-  const seed = name ?? email?.split('@')[0] ?? 'u'
-  const initials = initialsOf(seed)
-  return (
-    <div
-      aria-hidden
-      className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-gradient-to-br from-[#161a38] to-[#0a0c18] text-[15px] font-bold ring-1 ring-inset ring-white/12"
-    >
-      <span className="pointer-events-none absolute -top-1/2 left-1/2 h-[200%] w-[150%] -translate-x-1/2 rotate-[16deg] bg-gradient-to-b from-white/[0.12] to-transparent blur-[2px]" />
-      <span className="relative bg-gradient-to-br from-[#c3baff] to-accent-cyan bg-clip-text text-transparent">
-        {initials}
-      </span>
-    </div>
-  )
-}
-
-function Tile({
-  icon: Icon,
-  title,
-  body,
-  to,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  title: string
-  body: string
-  to?: string
-}) {
-  return (
-    <Card
-      className={cn(
-        'group relative overflow-hidden p-5 transition-[border-color,transform,background-color] duration-200',
-        'hover:-translate-y-0.5 hover:border-brand-500/40',
-      )}
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-8 -top-8 size-24 rounded-full bg-[radial-gradient(circle_at_center,rgba(124,108,255,.14),transparent_68%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-      />
-      <div className="flex items-start gap-3.5">
-        <div
-          className={cn(
-            'grid size-10 shrink-0 place-items-center rounded-xl bg-[rgba(109,92,255,.14)] text-brand-500',
-            'ring-1 ring-inset ring-white/5 transition-colors duration-200 group-hover:bg-[rgba(124,108,255,.2)]',
-          )}
-        >
-          <Icon className="size-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-semibold text-text-1">{title}</h3>
-          <p className="mt-1 text-[12px] leading-relaxed text-text-3">{body}</p>
-          {to ? (
-            <Link
-              to={to}
-              className="mt-2.5 inline-block text-[11.5px] font-medium text-brand-500 transition-colors hover:text-accent-cyan"
-            >
-              Open →
-            </Link>
-          ) : null}
-        </div>
-      </div>
-    </Card>
   )
 }

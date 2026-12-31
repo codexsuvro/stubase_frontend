@@ -1,24 +1,26 @@
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { LoaderCircle } from 'lucide-react'
+import { Suspense, lazy } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+
+// Lazy-load individual icons from lucide-react (named exports for tree-shaking)
+const LoaderCircleIcon = lazy(() => import('lucide-react').then(m => ({ default: m.LoaderCircle })))
 
 import { AuthShell } from '@/components/auth/auth-shell'
 import { Field } from '@/components/auth/field'
 import { Alert } from '@/components/auth/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { loginSchema, type LoginValues } from '@/features/auth/schemas'
 import { login } from '@/features/auth/api'
 import { toApiError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth-store'
 import { useUIStore } from '@/stores/ui-store'
+import { loginSchema, type LoginValues } from '@/features/auth/schemas'
 
-export function LoginPage() {
+function LoginForm() {
   const navigate = useNavigate()
   const setUser = useAuthStore((s) => s.setUser)
-  const authenticated = useAuthStore((s) => s.authenticated)
   const pushToast = useUIStore((s) => s.pushToast)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
 
@@ -56,9 +58,6 @@ export function LoginPage() {
       pushToast({ title: 'Sign-in failed', variant: 'destructive' })
     }
   })
-
-  // Already signed in → don't show the form; send them into the app.
-  if (authenticated) return <Navigate to="/" replace />
 
   return (
     <AuthShell
@@ -110,7 +109,9 @@ export function LoginPage() {
         <Button type="submit" className="mt-1 w-full" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              <Suspense fallback={<div className="size-4 animate-spin" aria-hidden />}>
+                <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+              </Suspense>
               Signing in…
             </>
           ) : (
@@ -120,4 +121,13 @@ export function LoginPage() {
       </form>
     </AuthShell>
   )
+}
+
+export function LoginPage() {
+  const authenticated = useAuthStore((s) => s.authenticated)
+
+  // Already signed in → don't show the form; send them into the app.
+  if (authenticated) return <Navigate to="/" replace />
+
+  return <LoginForm />
 }

@@ -1,14 +1,27 @@
 import { type RouteObject } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 
 import { AppShell } from '@/components/layout/app-shell'
 import { SessionRoot, RequireAuth, PublicOnly } from '@/components/auth/require-auth'
 
-import { LoginPage } from '@/pages/auth/login'
-import { ForgotPasswordPage } from '@/pages/auth/forgot-password'
-import { ResetPasswordPage } from '@/pages/auth/reset-password'
-import { DashboardPage } from '@/pages/dashboard'
-import { SecuritySettingsPage } from '@/pages/settings/security'
-import { NotFoundPage } from '@/pages/not-found'
+// Route-level code splitting — lazy load each page
+const LoginPage = lazy(() => import('@/pages/auth/login').then(m => ({ default: m.LoginPage })))
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/forgot-password').then(m => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('@/pages/auth/reset-password').then(m => ({ default: m.ResetPasswordPage })))
+const DashboardPage = lazy(() => import('@/pages/dashboard').then(m => ({ default: m.DashboardPage })))
+const SecuritySettingsPage = lazy(() => import('@/pages/settings/security').then(m => ({ default: m.SecuritySettingsPage })))
+const NotFoundPage = lazy(() => import('@/pages/not-found').then(m => ({ default: m.NotFoundPage })))
+
+function PageFallback() {
+  return (
+    <div className="flex h-full items-center justify-center" role="status" aria-label="Loading page">
+      <div className="flex flex-col items-center gap-3 text-text-3">
+        <div className="size-8 border-2 border-brand-500/40 border-t-brand-500 rounded-full animate-spin" />
+        <span className="text-[13px]">Loading…</span>
+      </div>
+    </div>
+  )
+}
 
 /**
  * Route tree.
@@ -31,7 +44,9 @@ export const routes: RouteObject[] = [
         path: '/login',
         element: (
           <PublicOnly>
-            <LoginPage />
+            <Suspense fallback={<PageFallback />}>
+              <LoginPage />
+            </Suspense>
           </PublicOnly>
         ),
       },
@@ -39,7 +54,9 @@ export const routes: RouteObject[] = [
         path: '/forgot-password',
         element: (
           <PublicOnly>
-            <ForgotPasswordPage />
+            <Suspense fallback={<PageFallback />}>
+              <ForgotPasswordPage />
+            </Suspense>
           </PublicOnly>
         ),
       },
@@ -47,7 +64,9 @@ export const routes: RouteObject[] = [
         path: '/reset-password',
         element: (
           <PublicOnly>
-            <ResetPasswordPage />
+            <Suspense fallback={<PageFallback />}>
+              <ResetPasswordPage />
+            </Suspense>
           </PublicOnly>
         ),
       },
@@ -60,13 +79,13 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'dashboard', element: <DashboardPage /> },
-          { path: 'settings/security', element: <SecuritySettingsPage /> },
+          { index: true, element: <Suspense fallback={<PageFallback />}><DashboardPage /></Suspense> },
+          { path: 'dashboard', element: <Suspense fallback={<PageFallback />}><DashboardPage /></Suspense> },
+          { path: 'settings/security', element: <Suspense fallback={<PageFallback />}><SecuritySettingsPage /></Suspense> },
           // Authenticated 404: anything not matched above renders inside the
           // shell. (Unauthenticated visitors are bounced to /login by
           // RequireAuth before they can reach a 404.)
-          { path: '*', element: <NotFoundPage /> },
+          { path: '*', element: <Suspense fallback={<PageFallback />}><NotFoundPage /></Suspense> },
         ],
       },
     ],

@@ -1,18 +1,21 @@
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, Navigate } from 'react-router-dom'
-import { LoaderCircle } from 'lucide-react'
+import { Suspense, lazy } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+
+// Lazy-load individual icons from lucide-react (named exports for tree-shaking)
+const LoaderCircleIcon = lazy(() => import('lucide-react').then(m => ({ default: m.LoaderCircle })))
 
 import { AuthShell, BackToLogin } from '@/components/auth/auth-shell'
 import { Field } from '@/components/auth/field'
 import { Alert } from '@/components/auth/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { forgotSchema, type ForgotValues } from '@/features/auth/schemas'
 import { forgotPassword } from '@/features/auth/api'
 import { toApiError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth-store'
+import { forgotSchema, type ForgotValues } from '@/features/auth/schemas'
 
 /**
  * "Forgot password" screen. The backend always returns a neutral message
@@ -20,9 +23,7 @@ import { useAuthStore } from '@/stores/auth-store'
  * (no SMTP) the response carries `mock_reset_url` — we surface it as an
  * in-app link so the whole flow is testable end-to-end.
  */
-export function ForgotPasswordPage() {
-  const authenticated = useAuthStore((s) => s.authenticated)
-
+function ForgotPasswordForm() {
   const [sent, setSent] = React.useState(false)
   const [mockPath, setMockPath] = React.useState<string | null>(null)
   const [submitError, setSubmitError] = React.useState<string | null>(null)
@@ -63,8 +64,6 @@ export function ForgotPasswordPage() {
       }
     }
   })
-
-  if (authenticated) return <Navigate to="/" replace />
 
   // Success state — the request went through (link "sent").
   if (sent) {
@@ -117,7 +116,9 @@ export function ForgotPasswordPage() {
         <Button type="submit" className="mt-1 w-full" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
+              <Suspense fallback={<div className="size-4 animate-spin" aria-hidden />}>
+                <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+              </Suspense>
               Sending…
             </>
           ) : (
@@ -127,4 +128,12 @@ export function ForgotPasswordPage() {
       </form>
     </AuthShell>
   )
+}
+
+export function ForgotPasswordPage() {
+  const authenticated = useAuthStore((s) => s.authenticated)
+
+  if (authenticated) return <Navigate to="/" replace />
+
+  return <ForgotPasswordForm />
 }
