@@ -7,7 +7,9 @@ import { getAccessToken, getRefreshToken, setTokens, clearTokens, markAuthInvali
  * Enterprise HTTP client for the StuBase Flask API.
  *
  * Security model:
- * - Access token kept in memory only (never localStorage) — XSS-safe.
+ * - Access token kept in memory only (never persisted) — XSS-safe.
+ * - Refresh token persists in sessionStorage (tab-scoped) so a hard reload
+ *   can silently renew the session; closed tab ends the session.
  * - Refresh token rotation queue: concurrent 401s share ONE in-flight
  *   refresh; all queued requests replay after it resolves.
  * - On refresh failure → hard auth reset (logout) + navigation to /login.
@@ -28,7 +30,7 @@ apiClient.interceptors.request.use((config) => {
 // ---- Single-flight refresh queue -------------------------------------------
 let refreshing: Promise<string | null> | null = null
 
-function refreshAccessToken(): Promise<string | null> {
+export function refreshAccessToken(): Promise<string | null> {
   if (!refreshing) {
     const refresh = getRefreshToken()
     if (!refresh) {
@@ -36,15 +38,17 @@ function refreshAccessToken(): Promise<string | null> {
       return Promise.resolve(null)
     }
     // Deliberately uses a bare axios call to avoid interceptor recursion.
+    // NOTE: /auth/refresh returns the token pair FLAT (no `tokens` nesting),
+    // unlike /auth/login which nests it under `tokens`.
     refreshing = axios
-      .post<{ tokens: import('@/types/api').AuthTokens }>(
+      .post<import('@/types/api').AuthTokens>(
         `${env.API_BASE_URL}/auth/refresh`,
         null,
         { headers: { Authorization: `Bearer ${refresh}` }, timeout: 15_000 },
       )
       .then(({ data }) => {
-        setTokens(data.tokens.access_token, data.tokens.refresh_token)
-        return data.tokens.access_token
+        setTokens(data.access_token, data.refresh_token)
+        return data.access_token
       })
       .catch(() => {
         clearTokens()

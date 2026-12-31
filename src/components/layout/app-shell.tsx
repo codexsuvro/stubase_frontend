@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/sidebar'
 import { Topbar } from '@/components/layout/topbar'
 import { useUIStore } from '@/stores/ui-store'
 import { Button } from '@/components/ui/button'
+import { Brand } from '@/components/brand'
 
 /**
  * Authenticated app shell.
@@ -33,11 +34,11 @@ export function AppShell() {
       </div>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border-soft bg-[rgba(7,9,18,.66)] p-3.5 backdrop-blur-2xl lg:hidden">
+        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border-soft bg-[rgba(7,9,18,.66)] p-3.5 backdrop-blur-2xl lg:hidden">
+          <Brand size="sm" />
           <Button variant="ghost" size="icon" onClick={() => toggleMobileNav()}>
             {mobileNavOpen ? <X size={20} /> : <Menu size={20} />}
           </Button>
-          <span className="text-[16px] font-bold text-text-1">StuBase</span>
         </header>
 
         <div className="hidden lg:block">

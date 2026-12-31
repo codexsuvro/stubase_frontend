@@ -11,7 +11,7 @@
    (Tailwind 4 default + 3xl).
    ========================================================================== */
 @theme {
-  /* ---- Colors / brand — deep-space aurora ------------------------------- */
+  /* ---- Colors / brand ---------------------------------------------------- */
   --color-bg-0: #05060c;
   --color-bg-1: #0a0c18;
   --color-surface-0: #0d1020;
@@ -30,10 +30,6 @@
   --color-accent-pink: #ff7ad9;
   --color-accent-lime: #c8f56f;
   --color-accent-amber: #ffc95e;
-
-  --color-aurora-1: #7c6cff;
-  --color-aurora-2: #45e6f0;
-  --color-aurora-3: #ff7ad9;
 
   --color-pos: #4ade80;
   --color-warn: #fbbf24;
@@ -72,17 +68,50 @@
   }
 }
 
-/* ---- Aurora stage background (used by auth + fallback shells) ----------- */
+/* ---- Refined aurora stage (auth + fallback shells) ----------------------
+   Layered, restrained glow fields over deep space: a violet core, a cyan
+   breath on the right, a soft violet lift at the bottom — plus a fine
+   grain and a very slow drift. Tasteful, not neon. */
 @layer components {
   .stage {
     position: relative;
     min-height: 100vh;
+    overflow: hidden;
     background:
-      radial-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1.4px) 0 0 / 26px 26px,
-      radial-gradient(1100px 540px at 10% -12%, rgba(124, 108, 255, 0.24), transparent 60%),
-      radial-gradient(900px 480px at 98% -4%, rgba(69, 230, 240, 0.13), transparent 55%),
-      radial-gradient(760px 480px at 55% 118%, rgba(255, 122, 217, 0.1), transparent 60%),
+      radial-gradient(1200px 700px at 16% -14%, rgba(124, 108, 255, 0.22), transparent 62%),
+      radial-gradient(900px 560px at 104% -4%, rgba(69, 230, 240, 0.1), transparent 58%),
+      radial-gradient(820px 520px at 62% 120%, rgba(124, 108, 255, 0.12), transparent 60%),
       var(--color-bg-0);
+  }
+  /* Fine film grain so the gradients read as material, not light show */
+  .stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1.3px);
+    background-size: 26px 26px;
+    opacity: 0.6;
+    mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+  }
+  /* Slow ambient drift on the whole field */
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    background:
+      radial-gradient(700px 420px at 30% 20%, rgba(124, 108, 255, 0.1), transparent 60%);
+    animation: stage-drift 26s ease-in-out infinite alternate;
+  }
+  @keyframes stage-drift {
+    from { transform: translate3d(-3%, -2%, 0); }
+    to { transform: translate3d(3%, 4%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stage::after { animation: none; }
   }
 }
 

@@ -1,22 +1,32 @@
 import type { AuthTokens, User } from '@/types/api'
 
 /**
- * In-memory token vault.
- *
- * Deliberate choice: tokens live ONLY in module memory — never in
- * localStorage/sessionStorage — to neutralize persistent XSS exfiltration.
- * Cost: a full page reload requires re-login; the auth store hydrates a
- * cached user snapshot (non-sensitive) from sessionStorage so shells can
- * render while the user re-authenticates.
+ * Token vault — split-storage security model:
+ * - Access token: module memory ONLY (never persisted). A reload re-derives
+ *   it via the refresh endpoint; XSS cannot read what isn't stored.
+ * - Refresh token: in-memory + sessionStorage (tab-scoped). Survives a hard
+ *   in-tab reload for silent re-login; wiped when the tab closes.
  */
 let accessToken: string | null = null
 let refreshToken: string | null = null
 let authValid = true
 
+const REFRESH_PERSIST_KEY = 'stubase:refresh-token'
+
+function persistRefresh(refresh: string | null): void {
+  try {
+    if (refresh) sessionStorage.setItem(REFRESH_PERSIST_KEY, refresh)
+    else sessionStorage.removeItem(REFRESH_PERSIST_KEY)
+  } catch {
+    /* storage unavailable — non-fatal, in-memory-only mode degrades fine */
+  }
+}
+
 export function setTokens(access: string, refresh: string): void {
   accessToken = access
   refreshToken = refresh
   authValid = true
+  persistRefresh(refresh)
 }
 
 export function getAccessToken(): string | null {
@@ -31,6 +41,23 @@ export function hasSession(): boolean {
   return accessToken !== null && authValid
 }
 
+/**
+ * Post-reload hydration: copy the persisted refresh token back into module
+ * memory so the api client's refresh path works. Returns null when the tab
+ * has no persisted refresh token (never logged in, or already logged out).
+ */
+export function restoreRefreshToken(): string | null {
+  let persisted: string | null = null
+  try {
+    persisted = sessionStorage.getItem(REFRESH_PERSIST_KEY)
+  } catch {
+    return null
+  }
+  if (!persisted) return null
+  refreshToken = persisted
+  return persisted
+}
+
 export function markAuthInvalid(): void {
   authValid = false
 }
@@ -39,6 +66,7 @@ export function clearTokens(): void {
   accessToken = null
   refreshToken = null
   authValid = false
+  persistRefresh(null)
 }
 
 /**

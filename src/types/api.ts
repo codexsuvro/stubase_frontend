@@ -29,7 +29,32 @@ export interface LoginResponse {
 }
 
 export interface RefreshResponse {
-  tokens: AuthTokens
+  access_token: string
+  refresh_token: string
+  token_type: 'Bearer'
+  expires_in: number
+}
+
+export interface ForgotPasswordResponse {
+  message: string
+  /**
+   * Present ONLY when the backend runs without SMTP configured (dev).
+   * The SPA uses it to offer a direct link to the reset form.
+   */
+  mock_reset_url?: string
+}
+
+export interface ResetPasswordResponse {
+  message: string
+}
+
+export interface ChangePasswordPayload {
+  current_password: string
+  new_password: string
+}
+
+export interface ChangePasswordResponse {
+  message: string
 }
 
 /**

@@ -1,7 +1,14 @@
-import { Bell, Search } from 'lucide-react'
+import { Bell, Search, ShieldCheck } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/auth-store'
+import type { Role } from '@/types/api'
+
+const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Administrator',
+  FACULTY: 'Faculty',
+  STUDENT: 'Student',
+}
 
 export function Topbar() {
   const user = useAuthStore((s) => s.user)
@@ -31,7 +38,13 @@ export function Topbar() {
           <span className="absolute top-2 right-2.5 size-2 rounded-full border-2 border-bg-0 bg-danger" />
         </button>
         {user && (
-          <Badge variant="brand">{user.role}</Badge>
+          <Badge
+            variant="info"
+            className="h-10 rounded-xl text-[12px]"
+          >
+            <ShieldCheck className="size-4" aria-hidden />
+            {ROLE_LABEL[user.role] ?? user.role}
+          </Badge>
         )}
       </div>
     </header>
