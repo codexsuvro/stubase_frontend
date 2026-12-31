@@ -107,7 +107,7 @@ export function AuthShell({
             <ProofPoint
               icon={ShieldCheckIcon}
               title="Bank-grade session security"
-              text="Access tokens live in memory only. Sessions end when you close the tab."
+              text="Tokens stay in memory — closing the tab ends your session."
             />
             <ProofPoint
               icon={BookOpenIcon}

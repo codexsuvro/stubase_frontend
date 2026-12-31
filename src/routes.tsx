@@ -14,7 +14,7 @@ const NotFoundPage = lazy(() => import('@/pages/not-found').then(m => ({ default
 
 function PageFallback() {
   return (
-    <div className="flex h-full items-center justify-center" role="status" aria-label="Loading page">
+    <div className="flex h-screen w-full items-center justify-center" role="status" aria-label="Loading page">
       <div className="flex flex-col items-center gap-3 text-text-3">
         <div className="size-8 border-2 border-brand-500/40 border-t-brand-500 rounded-full animate-spin" />
         <span className="text-[13px]">Loading…</span>
