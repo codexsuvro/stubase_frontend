@@ -143,10 +143,20 @@ export default defineConfig(({ mode }) => {
             // Vendor chunks — stable names for long-term caching
             if (id.includes('node_modules')) {
               // Split react and react-dom into separate chunks to reduce initial bundle
+              // Split react into granular chunks to reduce main-thread blocking
+              if (id.includes('react-dom/client')) {
+                return 'vendor-react-dom-client'
+              }
               if (id.includes('react-dom')) {
                 return 'vendor-react-dom'
               }
-              if (id.includes('react') && !id.includes('react-router') && !id.includes('react-dom')) {
+              if (id.includes('react/jsx-runtime')) {
+                return 'vendor-jsx-runtime'
+              }
+              if (id.includes('react/jsx-dev-runtime')) {
+                return 'vendor-jsx-dev-runtime'
+              }
+              if (id.includes('react') && !id.includes('react-router') && !id.includes('react-dom') && !id.includes('jsx-runtime')) {
                 return 'vendor-react'
               }
               if (id.includes('react-router')) return 'vendor-router'
@@ -169,7 +179,14 @@ export default defineConfig(({ mode }) => {
     },
     // Optimize deps for faster dev startup
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-router-dom'],
+      include: [
+        'react',
+        'react-dom',
+        'react-router-dom',
+        'zod',
+        'react-hook-form',
+        '@hookform/resolvers/zod',
+      ],
       exclude: ['lucide-react', 'framer-motion'],
     },
   }
